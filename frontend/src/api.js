@@ -61,3 +61,7 @@ export function fileToBase64(file) {
     reader.readAsDataURL(file);
   });
 }
+
+export const loadAll = (force = false) => callApi("loadAll", { force });
+
+export const sendReminders = () => callApi("sendReminders");

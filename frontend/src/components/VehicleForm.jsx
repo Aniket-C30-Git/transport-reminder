@@ -1,109 +1,83 @@
-import { useEffect, useState } from "react";
-import {
-  addVehicle, updateVehicle, getVehicle, deleteDocument, fileToBase64,
-} from "../api";
-import {
-  DOC_TYPES, EXPIRY_DOC_TYPES, MAX_FILE_MB, ALLOWED_FILE_TYPES,
-} from "../constants";
-
-const EMPTY_VEHICLE = {
-  vehicleNumber: "", ownerName: "", mobile: "", email: "",
-  bankAccountName: "", bankAccountNumber: "", bankName: "", ifsc: "",
-};
+import { useState } from "react";
+import { addVehicle, updateVehicle, deleteDocument, fileToBase64 } from "../api";
+import { DOC_TYPES, EXPIRY_DOC_TYPES, MAX_FILE_MB, ALLOWED_FILE_TYPES } from "../constants";
+import { compressImage } from "../utils";
 
 const emptyDoc = () => ({
   documentNumber: "", expiryDate: "", file: null, fileName: "", fileUrl: "",
 });
 
-const emptyDocs = () =>
-  Object.fromEntries(DOC_TYPES.map((t) => [t, emptyDoc()]));
+function initForm(v) {
+  return {
+    vehicleNumber:     v?.vehicleNumber || "",
+    ownerName:         v?.ownerName || "",
+    mobile:            v?.mobile || "",
+    email:             v?.email || "",
+    bankAccountName:   v?.bankAccountName || "",
+    bankAccountNumber: v?.bankAccountNumber || "",
+    bankName:          v?.bankName || "",
+    ifsc:              v?.ifsc || "",
+  };
+}
 
-export default function VehicleForm({ vehicleNumber, onSaved, onChanged, onCancel }) {
-  const isEdit = Boolean(vehicleNumber);
+function initDocs(v) {
+  const next = Object.fromEntries(DOC_TYPES.map((t) => [t, emptyDoc()]));
+  (v?.documents || []).forEach((d) => {
+    if (next[d.documentType]) {
+      next[d.documentType] = {
+        documentNumber: d.documentNumber,
+        expiryDate: d.expiryDate,
+        file: null,
+        fileName: d.fileName,
+        fileUrl: d.fileUrl,
+      };
+    }
+  });
+  return next;
+}
 
-  const [form, setForm] = useState(EMPTY_VEHICLE);
-  const [docs, setDocs] = useState(emptyDocs);
-  const [loading, setLoading] = useState(isEdit);
-  const [loadFailed, setLoadFailed] = useState(false);
+// vehicle = existing vehicle object (Edit) or undefined (Add)
+export default function VehicleForm({ vehicle, onSaved, onChanged, onCancel }) {
+  const isEdit = Boolean(vehicle);
+
+  const [form, setForm] = useState(() => initForm(vehicle));
+  const [docs, setDocs] = useState(() => initDocs(vehicle));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  /* ---------- Edit mode: load saved data ---------- */
-  useEffect(() => {
-    if (!isEdit) return;
-    let alive = true;
-
-    getVehicle(vehicleNumber)
-      .then(({ vehicle, documents }) => {
-        if (!alive) return;
-
-        setForm({
-          vehicleNumber: vehicle.vehicleNumber,
-          ownerName: vehicle.ownerName,
-          mobile: vehicle.mobile,
-          email: vehicle.email,
-          bankAccountName: vehicle.bankAccountName,
-          bankAccountNumber: vehicle.bankAccountNumber,
-          bankName: vehicle.bankName,
-          ifsc: vehicle.ifsc,
-        });
-
-        const next = emptyDocs();
-        documents.forEach((d) => {
-          if (next[d.documentType]) {
-            next[d.documentType] = {
-              documentNumber: d.documentNumber,
-              expiryDate: d.expiryDate,
-              file: null,
-              fileName: d.fileName,
-              fileUrl: d.fileUrl,
-            };
-          }
-        });
-        setDocs(next);
-        setLoading(false);
-      })
-      .catch((e) => {
-        if (!alive) return;
-        setError(e.message);
-        setLoadFailed(true);
-        setLoading(false);
-      });
-
-    return () => { alive = false; };
-  }, [isEdit, vehicleNumber]);
-
-  /* ---------- field helpers ---------- */
   const setField = (key) => (e) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
 
   const setDocField = (type, key, value) =>
     setDocs((d) => ({ ...d, [type]: { ...d[type], [key]: value } }));
 
-  function onFileChange(type, e) {
-    const file = e.target.files[0];
-    if (!file) { setDocField(type, "file", null); return; }
+  async function onFileChange(type, e) {
+    const input = e.target;
+    const picked = input.files[0];
+    if (!picked) { setDocField(type, "file", null); return; }
 
-    if (!ALLOWED_FILE_TYPES.includes(file.type)) {
+    if (!ALLOWED_FILE_TYPES.includes(picked.type)) {
       setError(type + ": only PDF, JPG or PNG files are allowed");
-      e.target.value = "";
+      input.value = "";
       return;
     }
+
+    const file = await compressImage(picked);   // photos get smaller, PDFs stay as they are
+
     if (file.size > MAX_FILE_MB * 1024 * 1024) {
       setError(type + ": file is larger than " + MAX_FILE_MB + " MB");
-      e.target.value = "";
+      input.value = "";
       return;
     }
     setError("");
     setDocField(type, "file", file);
   }
 
-  /* ---------- remove one saved document (Edit mode) ---------- */
   async function removeDoc(type) {
-    if (!window.confirm("Delete " + type + " for " + vehicleNumber + "?")) return;
+    if (!window.confirm("Delete " + type + " for " + vehicle.vehicleNumber + "?")) return;
     setError("");
     try {
-      await deleteDocument(vehicleNumber, type);
+      await deleteDocument(vehicle.vehicleNumber, type);
       setDocs((d) => ({ ...d, [type]: emptyDoc() }));
       onChanged();
     } catch (e) {
@@ -111,7 +85,6 @@ export default function VehicleForm({ vehicleNumber, onSaved, onChanged, onCance
     }
   }
 
-  /* ---------- validation (the server checks again) ---------- */
   function validate() {
     if (!form.vehicleNumber.trim()) return "Vehicle number is required";
     if (!form.ownerName.trim()) return "Owner name is required";
@@ -127,7 +100,6 @@ export default function VehicleForm({ vehicleNumber, onSaved, onChanged, onCance
     return "";
   }
 
-  /* ---------- save ---------- */
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
@@ -164,21 +136,8 @@ export default function VehicleForm({ vehicleNumber, onSaved, onChanged, onCance
       onSaved(result.message);
     } catch (err) {
       setError(err.message);
-    } finally {
       setSaving(false);
     }
-  }
-
-  /* ---------- render ---------- */
-  if (loading) return <p className="muted">Loading...</p>;
-
-  if (loadFailed) {
-    return (
-      <div>
-        <p className="error">{error}</p>
-        <button className="btn-light" onClick={onCancel}>Close</button>
-      </div>
-    );
   }
 
   return (
@@ -186,18 +145,15 @@ export default function VehicleForm({ vehicleNumber, onSaved, onChanged, onCance
       <h4>Vehicle and Owner</h4>
       <div className="form-grid">
         <label>Vehicle Number *
-          <input
-            value={form.vehicleNumber}
-            onChange={setField("vehicleNumber")}
-            disabled={isEdit}
-            placeholder="MH12AB1234"
-          />
+          <input value={form.vehicleNumber} onChange={setField("vehicleNumber")}
+                 disabled={isEdit} placeholder="MH12AB1234" />
         </label>
         <label>Owner Name *
           <input value={form.ownerName} onChange={setField("ownerName")} />
         </label>
         <label>Mobile Number *
-          <input value={form.mobile} onChange={setField("mobile")} inputMode="numeric" placeholder="9876543210" />
+          <input value={form.mobile} onChange={setField("mobile")}
+                 inputMode="numeric" placeholder="9876543210" />
         </label>
         <label>Email
           <input type="email" value={form.email} onChange={setField("email")} />
@@ -224,6 +180,7 @@ export default function VehicleForm({ vehicleNumber, onSaved, onChanged, onCance
       <p className="muted small">
         Fill only the documents you have. For RC, Insurance, Tax, Passing and PUC the
         expiry date is required. PDF, JPG or PNG, up to {MAX_FILE_MB} MB each.
+        Photos are shrunk automatically so saving is faster.
       </p>
 
       <div className="doc-list">
@@ -253,14 +210,11 @@ export default function VehicleForm({ vehicleNumber, onSaved, onChanged, onCance
               )}
 
               <div className="doc-file">
-                {d.fileUrl && (
+/*                {d.fileUrl && (
                   <a href={d.fileUrl} target="_blank" rel="noreferrer">{d.fileName}</a>
                 )}
-                <input
-                  type="file"
-                  accept=".pdf,.jpg,.jpeg,.png"
-                  onChange={(e) => onFileChange(type, e)}
-                />
+                <input type="file" accept=".pdf,.jpg,.jpeg,.png"
+                       onChange={(e) => onFileChange(type, e)} />
               </div>
 
               {isEdit && saved ? (

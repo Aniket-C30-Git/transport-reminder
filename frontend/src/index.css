@@ -112,3 +112,36 @@ input:disabled { background: #eef0ee; color: #555; }
   .doc-row { grid-template-columns: 1fr; }
   .toolbar { flex-direction: column; }
 }
+
+.header-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+.stat {
+  background: #fff; border-radius: 8px; padding: 10px 14px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.08); border-left: 4px solid #999;
+}
+.stat span { display: block; font-size: 12px; color: #777; }
+.stat b { font-size: 22px; }
+.stat.green  { border-left-color: #2f6b3f; }
+.stat.red    { border-left-color: #b3261e; }
+.stat.orange { border-left-color: #d98a14; }
+
+.toolbar select {
+  padding: 10px; font-size: 14px; border: 1px solid #ccd3cc;
+  border-radius: 6px; background: #fff;
+}
+
+/* ---------- WhatsApp buttons ---------- */
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.wa-btn {
+  display: inline-block; background: #25D366; color: #fff; text-decoration: none;
+  font-size: 12px; font-weight: bold; padding: 4px 9px; border-radius: 12px;
+  white-space: nowrap;
+}
+.wa-btn.red { background: #d93025; }
+.wa-btn small { font-weight: normal; opacity: .9; }
+
+@media (max-width: 700px) {
+  .stats { grid-template-columns: 1fr 1fr; }
+  .toolbar select { width: 100%; }
+}

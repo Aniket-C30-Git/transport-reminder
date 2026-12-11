@@ -1,28 +1,23 @@
-import { useEffect, useState } from "react";
-import { getVehicle } from "../api";
-import { expiryStatus, formatDate } from "../utils";
+import { DOC_TYPES } from "../constants";
+import { daysLeft, expiryStatus, formatDate, whatsappUrl } from "../utils";
 
-export default function VehicleDetails({ vehicleNumber, onEdit }) {
-  const [data, setData] = useState(null);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let alive = true;
-    getVehicle(vehicleNumber)
-      .then((r) => { if (alive) setData(r); })
-      .catch((e) => { if (alive) setError(e.message); });
-    return () => { alive = false; };
-  }, [vehicleNumber]);
-
-  if (error) return <p className="error">{error}</p>;
-  if (!data) return <p className="muted">Loading...</p>;
-
-  const { vehicle: v, documents } = data;
+export default function VehicleDetails({ vehicle: v, config, onEdit }) {
+  const documents = [...v.documents].sort(
+    (a, b) => DOC_TYPES.indexOf(a.documentType) - DOC_TYPES.indexOf(b.documentType)
+  );
 
   return (
     <div>
       <div className="info-grid">
         <div><span>Vehicle Number</span><b>{v.vehicleNumber}</b></div>
+        <div>
+          <span>Status</span>
+          <b>
+            <span className={v.active ? "badge green" : "badge red"}>
+              {v.active ? "Active" : "Inactive"}
+            </span>
+          </b>
+        </div>
         <div><span>Owner Name</span><b>{v.ownerName}</b></div>
         <div><span>Mobile</span><b>{v.mobile}</b></div>
         <div><span>Email</span><b>{v.email || "-"}</b></div>
@@ -40,16 +35,19 @@ export default function VehicleDetails({ vehicleNumber, onEdit }) {
       <div className="table-wrap">
         <table>
           <thead>
-            <tr><th>Type</th><th>Number</th><th>Expiry</th><th>File</th></tr>
+            <tr><th>Type</th><th>Number</th><th>Expiry</th><th>File</th><th>WhatsApp</th></tr>
           </thead>
           <tbody>
             {documents.length === 0 && (
-              <tr><td colSpan="4" className="empty">No documents added</td></tr>
+              <tr><td colSpan="5" className="empty">No documents added</td></tr>
             )}
             {documents.map((d) => {
               const status = expiryStatus(d.expiryDate);
+              const days = daysLeft(d.expiryDate);
+              const showWa = days !== null && status && status.cls !== "badge green";
+
               return (
-                <tr key={d.documentId}>
+                <tr key={d.documentType}>
                   <td><b>{d.documentType}</b></td>
                   <td>{d.documentNumber || "-"}</td>
                   <td>
@@ -61,14 +59,24 @@ export default function VehicleDetails({ vehicleNumber, onEdit }) {
                       ? <a href={d.fileUrl} target="_blank" rel="noreferrer">Open file</a>
                       : <span className="muted">No file</span>}
                   </td>
+                  <td>
+                    {showWa ? (
+                      <a
+                        className={days < 0 ? "wa-btn red" : "wa-btn"}
+                        href={whatsappUrl(config, v, { ...d, days })}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Send
+                      </a>
+                    ) : "-"}
+                  </td>
                 </tr>
               );
             })}
           </tbody>
         </table>
       </div>
-
-      {/* Step 8: Email and WhatsApp reminder buttons will be added here */}
 
       <div className="form-actions">
         <button onClick={onEdit}>Edit</button>
