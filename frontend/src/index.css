@@ -145,3 +145,17 @@ input:disabled { background: #eef0ee; color: #555; }
   .stats { grid-template-columns: 1fr 1fr; }
   .toolbar select { width: 100%; }
 }
+
+/* ---- Login + user bar ---- */
+.login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #f3f5f9; padding: 16px; }
+.login-card { background: #fff; width: 100%; max-width: 360px; padding: 28px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,.1); display: flex; flex-direction: column; gap: 8px; }
+.login-card h2 { margin: 0; font-size: 20px; }
+.login-sub { margin: 0 0 8px; color: #666; font-size: 14px; }
+.login-card label { font-size: 13px; font-weight: 600; margin-top: 6px; }
+.login-card input { padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 15px; }
+.login-card button { margin-top: 14px; padding: 11px; border: 0; border-radius: 8px; background: #1a73e8; color: #fff; font-size: 15px; cursor: pointer; }
+.login-card button:disabled { opacity: .6; cursor: wait; }
+.login-error { background: #fdecea; color: #b3261e; padding: 8px 10px; border-radius: 8px; font-size: 13px; }
+.login-notice { background: #fff4e5; color: #8a5a00; padding: 8px 10px; border-radius: 8px; font-size: 13px; }
+.userbar { display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding: 6px 16px; background: #202124; color: #fff; font-size: 14px; }
+.userbar button { background: transparent; color: #fff; border: 1px solid #888; border-radius: 6px; padding: 3px 10px; cursor: pointer; }

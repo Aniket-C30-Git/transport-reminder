@@ -59,7 +59,7 @@ export default function VehicleTable({ vehicles, loading, config, onView, onEdit
                       rel="noreferrer"
                       title={"Send " + a.documentType + " reminder on WhatsApp to " + v.ownerName}
                     >
-                      💬 {a.documentType} <small>{chipText(a.days)}</small>
+                       {a.documentType} <small>{chipText(a.days)}</small>
                     </a>
                   ))}
                 </div>
