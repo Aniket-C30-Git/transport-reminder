@@ -1,3 +1,4 @@
+import { authFetch } from "./auth";
 const API_URL = import.meta.env.VITE_API_URL;
 
 async function callApi(action, payload = {}) {
@@ -7,7 +8,7 @@ async function callApi(action, payload = {}) {
 
   let response;
   try {
-    response = await fetch(API_URL, {
+    response = await authFetch(API_URL, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ action, ...payload }),
